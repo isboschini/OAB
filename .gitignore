@@ -1,0 +1,8 @@
+# Configurações pessoais do Claude (ficam só no seu computador)
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Arquivos do sistema
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "Edit(resumos/**)",
+      "Edit(mapas-mentais/**)",
+      "Edit(questoes/**)",
+      "Edit(cronograma/**)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "WebSearch",
+      "WebFetch(domain:planalto.gov.br)",
+      "WebFetch(domain:www.planalto.gov.br)",
+      "WebFetch(domain:portal.stf.jus.br)",
+      "WebFetch(domain:www.stf.jus.br)",
+      "WebFetch(domain:www.stj.jus.br)",
+      "WebFetch(domain:scon.stj.jus.br)",
+      "WebFetch(domain:www.tst.jus.br)",
+      "WebFetch(domain:www.oab.org.br)",
+      "WebFetch(domain:examedeordem.oab.org.br)",
+      "WebFetch(domain:oab.fgv.br)"
+    ],
+    "deny": [
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git reset --hard *)",
+      "Bash(rm -rf *)"
+    ]
+  }
+}
