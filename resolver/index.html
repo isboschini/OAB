@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Questões da OAB</title>
-<meta name="claude:search" content="Resolvedor das questões oficiais da 1ª fase do Exame de Ordem, do 38º ao 47º exame. A pessoa filtra por exame e disciplina, vê a imagem da questão, tirada da prova oficial e carregada de uma pasta do próprio computador, marca A, B, C ou D e vê o gabarito, o tema e a base legal. Parece um cartão-resposta de prova com bolhas preenchidas a caneta, com um painel de desempenho por disciplina e uma lista de erros para revisar.">
+<meta name="claude:search" content="Resolvedor das questões oficiais da 1ª fase do Exame de Ordem, do 38º ao 47º exame. A pessoa filtra por exame e disciplina, vê a imagem da questão, recortada no próprio navegador a partir da prova oficial em PDF, marca A, B, C ou D e vê o gabarito, o tema e a base legal. Parece um cartão-resposta de prova com bolhas preenchidas a caneta, com um painel de desempenho por disciplina e uma lista de erros para revisar.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
 <style>
@@ -41,6 +41,10 @@ select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:
 .carregar{margin-top:18px;background:var(--panel);border-radius:12px;padding:16px 18px}
 .carregar p{margin:0 0 12px}.carregar .dica{margin:10px 0 0}
 #img-msg{margin:-8px 0 16px}
+.provas{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.provas a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--pen);font-weight:600;text-decoration:none}
+.provas a.esta{border-color:var(--pen)}
+label.lnk{display:inline;font-size:inherit}
 .q{border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,32px);scroll-margin-top:16px}
 .meta{margin:0 0 6px;color:var(--mute);font-size:14px}
 .q h2{font-size:clamp(26px,3.4vw,34px)}
@@ -235,16 +239,27 @@ function render(){renderModo();renderQ();renderCartao();renderStats()}
 let idb=null,temImg=new Set(),mem=new Map(),img={id:null,url:null},pedindo=null;
 const altImg=q=>`Questão ${q.n} do ${q.exame}º Exame, como está na prova oficial`;
 function msgImg(t){const e=$('#img-msg');e.textContent=t;e.hidden=!t}
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const nomePdf=e=>decodeURIComponent(String(PROVA[e]||'').split('/').pop());
+const completo=e=>Q.every(q=>q.exame!==e||temImg.has(q.id));
+function linksProvas(atual){
+  return `<p class="provas">${Object.keys(PROVA).sort((a,b)=>b-a).map(e=>`<a href="${esc(PROVA[e])}" target="_blank" rel="noopener"${+e===atual?' class="esta"':''}>${e}º${completo(+e)?' ✓':''}</a>`).join('')}</p>`;
+}
+const inputPdf=(rot,cls)=>`<label class="${cls}">${rot}<input type="file" accept="application/pdf,.pdf" multiple hidden data-tipo="pdf"></label>`;
 function blocoQuestao(q,url){
   const prova=`<a class="lnk-prova" href="${esc(url)}" target="_blank" rel="noopener">Ver na prova oficial ↗</a>`;
   if(temImg.has(q.id)){
     if(img.id!==q.id)setTimeout(()=>carregarImg(q.id),0);
     return `<figure class="qfig" id="qfig">${img.id===q.id?`<img class="qimg" src="${img.url}" alt="${altImg(q)}">`:'<p>Carregando a questão…</p>'}</figure>${prova}`;
   }
-  const botao=`<div><a class="btn abrir" href="${esc(url)}" target="_blank" rel="noopener">Abrir a questão na prova oficial ↗</a></div>`;
-  if(temImg.size)return `<p class="aviso">A imagem desta questão não está neste navegador. Carregue a pasta de novo lá embaixo, ou abra a prova.</p>${botao}`;
-  return `<div class="carregar"><p><strong>Veja a questão aqui mesmo.</strong> Escolha uma vez a pasta <em>Questões OAB</em>, que está em Documentos. As imagens ficam guardadas só neste navegador: nada é enviado para a internet.</p><label class="btn">Escolher a pasta<input type="file" webkitdirectory multiple hidden></label><p class="dica">O Chrome vai perguntar se pode carregar os arquivos. Pode confirmar: é só para esta página ler as imagens.</p></div>${botao}<p class="dica">Sem a pasta, a prova da FGV abre fora daqui, já na página da questão.</p>`;
+  const botao=`<div><a class="btn sec abrir" href="${esc(url)}" target="_blank" rel="noopener">Abrir a questão na prova oficial ↗</a></div>`;
+  if(temImg.size)return `<div class="carregar"><p>A imagem desta questão ainda não está neste navegador. Baixe a <a href="${esc(PROVA[q.exame])}" target="_blank" rel="noopener">prova do ${q.exame}º Exame</a> no site da FGV e escolha o PDF aqui: a página recorta as 80 questões dela.</p>${inputPdf('Escolher o PDF','btn')}</div>${botao}`;
+  return `<div class="carregar"><p><strong>Veja a questão aqui mesmo.</strong> Na primeira vez, a página precisa das provas oficiais em PDF. Ela recorta as questões e guarda as imagens só neste navegador: nada é enviado para a internet.</p>
+<p><b>1.</b> Baixe as provas no site da FGV: abra o link e salve o PDF. Pode ser uma, algumas ou as dez.</p>${linksProvas(q.exame)}
+<p><b>2.</b> Escolha aqui os PDFs que você baixou.</p>${inputPdf('Escolher os PDFs','btn')}
+<p class="dica">Já tem a pasta Questões OAB no computador? <label class="lnk">Escolher a pasta<input type="file" webkitdirectory multiple hidden></label></p></div>${botao}`;
 }
+
 function blobDe(id){
   if(mem.has(id))return Promise.resolve(mem.get(id));
   if(!idb)return Promise.resolve(null);
@@ -262,27 +277,135 @@ async function carregarImg(id){
 }
 function renderImgSt(){
   const n=temImg.size;
-  $('#img-acoes').innerHTML=n?`<span class="mute">${pl(n,'questão guardada','questões guardadas')} neste navegador.</span><label class="btn sec">Carregar a pasta de novo<input type="file" webkitdirectory multiple hidden></label><button class="btn sec perigo" id="tirar">Remover as imagens</button>`:'';
+  $('#img-acoes').innerHTML=n?`<span class="mute">${pl(n,'questão guardada','questões guardadas')} neste navegador.</span>${inputPdf('Adicionar provas em PDF','btn sec')}<label class="btn sec">Carregar a pasta de novo<input type="file" webkitdirectory multiple hidden></label><button class="btn sec perigo" id="tirar">Remover as imagens</button>`:'';
 }
+async function guardarImgs(lista){
+  let soMemoria=!idb;
+  for(let i=0;i<lista.length;i+=50){
+    const parte=lista.slice(i,i+50);
+    if(!soMemoria){try{await new Promise((ok,ko)=>{const t=idb.transaction('img','readwrite'),s=t.objectStore('img');parte.forEach(([id,f])=>s.put(f,id));t.oncomplete=ok;t.onerror=t.onabort=()=>ko(t.error)})}catch(e){soMemoria=true}}
+    if(soMemoria)parte.forEach(([id,f])=>mem.set(id,f));
+    parte.forEach(([id])=>temImg.add(id));
+  }
+  if(img.id&&lista.some(([id])=>id===img.id)){URL.revokeObjectURL(img.url);img={id:null,url:null}}
+  return soMemoria;
+}
+const avisoMemoria=' Este navegador não deixou guardar as imagens: quando voltar, carregue de novo.';
+let ocupado=false;
 async function carregarPasta(files){
+  if(ocupado)return;
   const lista=[];
   for(const f of files){
     const m=(f.webkitRelativePath||f.name).match(/(\d{2})\D{0,3}Exame[\\/]+Q(\d{2})\b[^\\/]*\.png$/i);
     if(m&&byId[m[1]+'-'+m[2]])lista.push([m[1]+'-'+m[2],f]);
   }
   if(!lista.length){msgImg('Não achei as imagens das questões nessa pasta. Escolha a pasta Questões OAB, que fica em Documentos.');return}
-  let n=0,soMemoria=!idb;
-  for(let i=0;i<lista.length;i+=50){
-    const parte=lista.slice(i,i+50);
-    if(!soMemoria){try{await new Promise((ok,ko)=>{const t=idb.transaction('img','readwrite'),s=t.objectStore('img');parte.forEach(([id,f])=>s.put(f,id));t.oncomplete=ok;t.onerror=t.onabort=()=>ko(t.error)})}catch(e){soMemoria=true}}
-    if(soMemoria)parte.forEach(([id,f])=>mem.set(id,f));
-    parte.forEach(([id])=>temImg.add(id));n+=parte.length;
-    msgImg(`Guardando as questões… ${n} de ${lista.length}`);
-  }
-  if(img.id&&lista.some(([id])=>id===img.id)){URL.revokeObjectURL(img.url);img={id:null,url:null}}
-  msgImg(soMemoria?`${pl(n,'questão carregada','questões carregadas')}. Este navegador não deixou guardar as imagens: quando voltar, escolha a pasta de novo.`:`${pl(n,'questão guardada','questões guardadas')} neste navegador. Da próxima vez elas já aparecem.`);
+  ocupado=true;msgImg(`Guardando ${pl(lista.length,'questão','questões')}…`);
+  try{
+    const soMem=await guardarImgs(lista);
+    msgImg(`${pl(lista.length,'questão guardada','questões guardadas')} neste navegador.${soMem?avisoMemoria:' Da próxima vez elas já aparecem.'}`);
+  }finally{ocupado=false}
   renderQ();renderImgSt();
 }
+
+// Recorte no navegador: o número de cada questão fica sobre um traço da largura da coluna;
+// cada questão vai do seu número até o número da seguinte, emendando colunas e páginas.
+let pdfjsP=null;
+function carregarPdfjs(){
+  if(!pdfjsP)pdfjsP=new Promise(ok=>{
+    const s=document.createElement('script');s.src=PDFJS+'pdf.min.js';
+    s.onload=()=>{const l=window.pdfjsLib;if(l)l.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';ok(l||null)};
+    s.onerror=()=>{pdfjsP=null;ok(null)};document.head.appendChild(s);
+  });
+  return pdfjsP;
+}
+// Os PDFs da FGV se chamam "<tamanho em bytes>_<nome>.pdf"
+function identificar(f){
+  for(const e in PROVA){const nome=nomePdf(e);if(f.size===+nome.split('_')[0]||f.name===nome)return +e}
+  return 0;
+}
+const tela=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const paraBlob=c=>new Promise((ok,ko)=>c.toBlob(b=>b?ok(b):ko(new Error('não consegui salvar a imagem')),'image/png'));
+async function recortarProva(lib,file,ex){
+  const qs=Q.filter(q=>q.exame===ex).sort((a,b)=>a.n-b.n),pags=qs.map(q=>q.pagina);
+  const p0=Math.min(...pags),p1=Math.max(...pags);
+  const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}).promise;
+  try{
+    if(doc.numPages<p1)throw new Error('o PDF tem menos páginas que a prova');
+    const cv=tela(1,1),ctx=cv.getContext('2d',{willReadFrequently:true});
+    const saida=[],achadas=[];let atual=null,n=0;
+    const concluir=async q=>{
+      const pad=14,gap=22,w=Math.max(...q.pecas.map(p=>p.width))+2*pad,h=q.pecas.reduce((s,p)=>s+p.height+gap,pad*2-gap);
+      const o=tela(w,h),g=o.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);
+      let y=pad;for(const p of q.pecas){g.drawImage(p,pad,y);y+=p.height+gap}
+      saida.push([`${ex}-${String(q.n).padStart(2,'0')}`,await paraBlob(o)]);
+    };
+    for(let p=p0;p<=p1&&n<80;p++){
+      msgImg(`${ex}º Exame: lendo a página ${p-p0+1} de ${p1-p0+1}…`);
+      const pg=await doc.getPage(p),v=pg.getViewport({scale:1654/pg.getViewport({scale:1}).width});
+      cv.width=Math.round(v.width);cv.height=Math.round(v.height);
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+      await pg.render({canvasContext:ctx,viewport:v}).promise;pg.cleanup();
+      const W=cv.width,H=cv.height,px=ctx.getImageData(0,0,W,H).data;
+      const tinta=(x,y)=>{const i=(y*W+x)*4;return px[i]+px[i+1]+px[i+2]<450};
+      const conta=(y,a,b)=>{let c=0;for(let x=a;x<b;x++)if(tinta(x,y))c++;return c};
+      const topo=Math.round(H*.068),ra=Math.round(W*.08),rb=Math.round(W*.92);let base=Math.round(H*.935);
+      for(let y=Math.round(H*.8);y<Math.round(H*.97);y++)if(conta(y,ra,rb)>=(rb-ra)*.9){base=Math.min(y-4,base);break}
+      const cols=[[Math.round(W*.0689)-6,Math.round(W*.4788)+6],[Math.round(W*.5212)-6,Math.round(W*.9311)+6]];
+      const jan=[[Math.round(W*.10),Math.round(W*.45)],[Math.round(W*.55),Math.round(W*.90)]];
+      const peca=(ya,yb,[x0,x1])=>{
+        if(!atual)return;let i=-1,f=-1;
+        for(let y=Math.max(ya,0);y<yb;y++)if(conta(y,x0,x1)>0){if(i<0)i=y;f=y}
+        if(i<0)return;
+        const y0=Math.max(i-6,0),h=Math.min(f+6,H-1)-y0+1,c=tela(x1-x0,h);
+        c.getContext('2d').drawImage(cv,x0,y0,x1-x0,h,0,0,x1-x0,h);atual.pecas.push(c);
+      };
+      for(let c=0;c<2&&n<80;c++){
+        const [a0,b0]=jan[c],cabs=[];let ult=-10;
+        for(let y=topo;y<base;y++){
+          if(conta(y,a0,b0)<(b0-a0)*.97)continue;
+          if(y-ult<=3){ult=y;continue}ult=y;
+          let a=a0;while(a>0&&tinta(a-1,y))a--;
+          let b=b0;while(b<W&&tinta(b,y))b++;
+          const nf=a+Math.round(W*.05),faixa=Math.round(H*.02);let t=-1,achou=false,vazio=0,limpo=true;
+          for(let yy=y-2;yy>y-faixa&&yy>0;yy--){if(conta(yy,nf,b)>0){limpo=false;break}if(conta(yy,a,nf)>0){achou=true;t=yy;vazio=0}else if(achou&&++vazio>3)break}
+          if(limpo&&achou)cabs.push(t);
+        }
+        let y0=topo;
+        for(const t of cabs){
+          if(n>=80)break;
+          peca(y0,t-4,cols[c]);
+          if(atual)await concluir(atual);
+          n++;achadas.push(p);atual={n,pecas:[]};y0=t;
+        }
+        peca(y0,base,cols[c]);
+        if(n===80&&atual){await concluir(atual);atual=null}
+      }
+    }
+    if(n!==80||achadas.some((p,i)=>p!==pags[i]))throw new Error('não consegui separar as 80 questões deste PDF');
+    return saida;
+  }finally{doc.destroy()}
+}
+async function processarPdfs(files){
+  if(ocupado)return;ocupado=true;
+  try{
+    msgImg('Abrindo o leitor de PDF…');
+    const lib=await carregarPdfjs();
+    if(!lib){msgImg('Não consegui abrir o leitor de PDF. Confira a internet e tente de novo.');return}
+    const feitos=[],erros=[];let soMem=false;
+    for(const f of files){
+      const ex=identificar(f);
+      if(!ex){erros.push(`${f.name} não é uma das provas Tipo 1 do 38º ao 47º Exame. Use os links desta página`);continue}
+      try{const lista=await recortarProva(lib,f,ex);if(await guardarImgs(lista))soMem=true;feitos.push(ex);renderQ();renderImgSt()}
+      catch(e){erros.push(`${ex}º Exame: ${(e&&e.message)||'erro ao ler o PDF'}`)}
+    }
+    feitos.sort((a,b)=>b-a);
+    const ok=feitos.length?`Pronto: ${feitos.map(e=>e+'º').join(', ')} ${feitos.length>1?'Exames recortados e guardados':'Exame recortado e guardado'} neste navegador.${soMem?avisoMemoria:''}`:'';
+    msgImg([ok,...erros.map(e=>`Não deu: ${e}.`)].filter(Boolean).join(' '));
+  }finally{ocupado=false}
+  renderQ();renderImgSt();
+}
+
 async function tirarImgs(){
   try{if(idb)await new Promise((ok,ko)=>{const t=idb.transaction('img','readwrite');t.objectStore('img').clear();t.oncomplete=ok;t.onerror=t.onabort=()=>ko(t.error)})}catch(e){}
   mem.clear();temImg.clear();if(img.url)URL.revokeObjectURL(img.url);img={id:null,url:null};
@@ -332,7 +455,7 @@ document.addEventListener('click',e=>{
   }
 });
 $('#f-ex').addEventListener('change',novoFiltro);
-document.addEventListener('change',e=>{const t=e.target;if(t.type==='file'&&t.files&&t.files.length){const fs=[...t.files];t.value='';carregarPasta(fs)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.type==='file'&&t.files&&t.files.length){const fs=[...t.files],pdf=t.dataset.tipo==='pdf';t.value='';if(pdf)processarPdfs(fs);else carregarPasta(fs)}});
 $('#f-di').addEventListener('change',novoFiltro);
 document.addEventListener('keydown',e=>{
   if(!$('#dlg').hidden){if(e.key==='Escape')$('#dlg').hidden=true;return}
