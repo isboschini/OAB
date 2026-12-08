@@ -41,6 +41,13 @@ select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:
 .carregar{margin-top:18px;background:var(--panel);border-radius:12px;padding:16px 18px}
 .carregar p{margin:0 0 12px}.carregar .dica{margin:10px 0 0}
 #img-msg{margin:-8px 0 16px}
+.prep{background:var(--panel);border-radius:16px;padding:clamp(18px,3vw,28px);margin-bottom:24px}
+.prep h2{font-size:clamp(24px,3vw,30px);margin-bottom:6px}.prep>p{margin:0}
+.passos{margin:18px 0 14px;padding-left:1.4em;display:grid;gap:18px}
+.passos li::marker{font-weight:800}
+.baixar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.baixar a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--pen);background:var(--pen);color:var(--on);font-weight:600;text-decoration:none}
+.baixar a:visited{background:var(--bg);color:var(--pen)}
 .provas{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 .provas a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--pen);font-weight:600;text-decoration:none}
 .provas a.esta{border-color:var(--pen)}
@@ -116,6 +123,7 @@ label.lnk{display:inline;font-size:inherit}
 <p class="band carga" id="carga">Carregando o acervo…</p>
 <main id="app" hidden>
   <section class="band" id="work"><div class="wrap">
+    <div class="prep" id="prep" hidden></div>
     <div class="filtros">
       <label>Exame<select id="f-ex"></select></label>
       <label>Disciplina<select id="f-di"></select></label>
@@ -242,10 +250,8 @@ function msgImg(t){const e=$('#img-msg');e.textContent=t;e.hidden=!t}
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 const nomePdf=e=>decodeURIComponent(String(PROVA[e]||'').split('/').pop());
 const completo=e=>Q.every(q=>q.exame!==e||temImg.has(q.id));
-function linksProvas(atual){
-  return `<p class="provas">${Object.keys(PROVA).sort((a,b)=>b-a).map(e=>`<a href="${esc(PROVA[e])}" target="_blank" rel="noopener"${+e===atual?' class="esta"':''}>${e}º${completo(+e)?' ✓':''}</a>`).join('')}</p>`;
-}
 const inputPdf=(rot,cls)=>`<label class="${cls}">${rot}<input type="file" accept="application/pdf,.pdf" multiple hidden data-tipo="pdf"></label>`;
+let imgsProntas=false;
 function blocoQuestao(q,url){
   const prova=`<a class="lnk-prova" href="${esc(url)}" target="_blank" rel="noopener">Ver na prova oficial ↗</a>`;
   if(temImg.has(q.id)){
@@ -253,11 +259,22 @@ function blocoQuestao(q,url){
     return `<figure class="qfig" id="qfig">${img.id===q.id?`<img class="qimg" src="${img.url}" alt="${altImg(q)}">`:'<p>Carregando a questão…</p>'}</figure>${prova}`;
   }
   const botao=`<div><a class="btn sec abrir" href="${esc(url)}" target="_blank" rel="noopener">Abrir a questão na prova oficial ↗</a></div>`;
-  if(temImg.size)return `<div class="carregar"><p>A imagem desta questão ainda não está neste navegador. Baixe a <a href="${esc(PROVA[q.exame])}" target="_blank" rel="noopener">prova do ${q.exame}º Exame</a> no site da FGV e escolha o PDF aqui: a página recorta as 80 questões dela.</p>${inputPdf('Escolher o PDF','btn')}</div>${botao}`;
-  return `<div class="carregar"><p><strong>Veja a questão aqui mesmo.</strong> Na primeira vez, a página precisa das provas oficiais em PDF. Ela recorta as questões e guarda as imagens só neste navegador: nada é enviado para a internet.</p>
-<p><b>1.</b> Baixe as provas no site da FGV: abra o link e salve o PDF. Pode ser uma, algumas ou as dez.</p>${linksProvas(q.exame)}
-<p><b>2.</b> Escolha aqui os PDFs que você baixou.</p>${inputPdf('Escolher os PDFs','btn')}
-<p class="dica">Já tem a pasta Questões OAB no computador? <label class="lnk">Escolher a pasta<input type="file" webkitdirectory multiple hidden></label></p></div>${botao}`;
+  return `<div class="carregar"><p>A imagem desta questão ainda não está neste navegador. Baixe a <a href="${esc(PROVA[q.exame])}" target="_blank" rel="noopener">prova do ${q.exame}º Exame</a> e escolha o PDF aqui, ou prepare todas as provas no quadro lá em cima.</p>${inputPdf('Escolher o PDF','btn sec')}</div>${botao}`;
+}
+// Quadro de primeira vez: links das provas que faltam e o botão para escolher os PDFs baixados
+function renderPrep(){
+  const box=$('#prep'),todas=Object.keys(PROVA).map(Number).sort((a,b)=>b-a),falta=todas.filter(e=>!completo(e));
+  if(!imgsProntas||!falta.length){box.hidden=true;box.innerHTML='';return}
+  box.hidden=false;
+  box.innerHTML=`<h2>${falta.length===todas.length?'Primeira vez aqui? Prepare as questões':`${pl(falta.length,'prova ainda falta','provas ainda faltam')}`}</h2>
+<p class="mute">A página mostra cada questão como está na prova oficial. Para isso, ela precisa dos PDFs da FGV: você baixa uma vez, escolhe aqui e as questões ficam guardadas neste navegador. Nada é enviado para a internet.</p>
+<ol class="passos">
+<li><strong>Baixe as provas.</strong> Cada botão abre a prova numa aba nova. No leitor de PDF, clique em baixar (↓) e salve.
+<div class="baixar">${falta.map(e=>`<a href="${esc(PROVA[e])}" target="_blank" rel="noopener">${e}º Exame ↓</a>`).join('')}</div></li>
+<li><strong>Escolha os PDFs que você baixou.</strong> Na pasta Downloads, selecione todos de uma vez. Em menos de um minuto as questões aparecem.
+<div class="baixar">${inputPdf('Escolher os PDFs','btn')}</div></li>
+</ol>
+<p class="dica">Tem a pasta Questões OAB no computador? <label class="lnk">Escolher a pasta<input type="file" webkitdirectory multiple hidden></label></p>`;
 }
 
 function blobDe(id){
@@ -277,7 +294,7 @@ async function carregarImg(id){
 }
 function renderImgSt(){
   const n=temImg.size;
-  $('#img-acoes').innerHTML=n?`<span class="mute">${pl(n,'questão guardada','questões guardadas')} neste navegador.</span>${inputPdf('Adicionar provas em PDF','btn sec')}<label class="btn sec">Carregar a pasta de novo<input type="file" webkitdirectory multiple hidden></label><button class="btn sec perigo" id="tirar">Remover as imagens</button>`:'';
+  renderPrep();$('#img-acoes').innerHTML=n?`<span class="mute">${pl(n,'questão guardada','questões guardadas')} neste navegador.</span>${inputPdf('Adicionar provas em PDF','btn sec')}<label class="btn sec">Carregar a pasta de novo<input type="file" webkitdirectory multiple hidden></label><button class="btn sec perigo" id="tirar">Remover as imagens</button>`:'';
 }
 async function guardarImgs(lista){
   let soMemoria=!idb;
@@ -417,7 +434,7 @@ async function iniciarImgs(){
     const ks=await new Promise((ok,ko)=>{const r=idb.transaction('img').objectStore('img').getAllKeys();r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
     ks.forEach(k=>{if(byId[k])temImg.add(k)});
   }catch(e){idb=null}
-  renderQ();renderImgSt();
+  imgsProntas=true;renderQ();renderImgSt();
 }
 function abrir(id,rolar){cur=id;sel=null;refazer=false;verTema=false;guardar();render();if(rolar)$('#q').scrollIntoView({block:'start'})}
 function ir(d){const L=lista();if(!L.length){cur=null;guardar();render();return}const i=byId[cur]?byId[cur].i:-1;const q=d>0?(L.find(x=>x.i>i)||L[0]):([...L].reverse().find(x=>x.i<i)||L[L.length-1]);abrir(q.id)}
