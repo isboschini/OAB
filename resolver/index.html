@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Questões da OAB</title>
+<meta name="claude:search" content="Resolvedor das questões oficiais da 1ª fase do Exame de Ordem, do 38º ao 47º exame. A pessoa filtra por exame e disciplina, vê a imagem da questão, tirada da prova oficial e carregada de uma pasta do próprio computador, marca A, B, C ou D e vê o gabarito, o tema e a base legal. Parece um cartão-resposta de prova com bolhas preenchidas a caneta, com um painel de desempenho por disciplina e uma lista de erros para revisar.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ferramenta de estudo, calma e precisa, sem enfeite.
+   IDEA: o caderno de prova e o cartão-resposta da FGV.
+   PICTURE: a questão aberta e o cartão-resposta do exame, bolhas preenchidas a caneta.
+   COLOUR and TYPE: papel branco, tinta azul de caneta, vermelho só para erro; Public Sans e Source Serif 4.
+   LAYOUT: faixa azul com título; filtros; questão à esquerda e cartão à direita; desempenho embaixo. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1422);--ink:light-dark(#141b2d,#e7ecf6);--mute:light-dark(#5a6478,#9ba7be);--line:light-dark(#d8deea,#28334c);--panel:light-dark(#f2f5fb,#151d30);--pen:light-dark(#1d4ed8,#8aabff);--on:light-dark(#fff,#0e1422);--bad:light-dark(#c3261c,#ff8b80);--off:light-dark(#9ba2ae,#5a637a);--head:light-dark(#1b3b9e,#13224a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+.topo{background:var(--head);color:#fff;padding-block:clamp(20px,3vw,36px)}
+.topo h1{font-size:clamp(30px,4.5vw,44px)}
+.topo p{margin:.4em 0 0;max-width:64ch;color:#dfe6ff}
+.topo .sync{font-size:14px;color:#c4d0ff}
+.carga{color:var(--mute)}
+.filtros{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;margin-bottom:20px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px;max-width:100%}
+.modo{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.modo button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:0;background:var(--bg);color:var(--ink);cursor:pointer}
+.modo button+button{border-left:1px solid var(--line)}
+.modo button[aria-pressed=true]{background:var(--pen);color:var(--on);font-weight:600}
+.modo small{font-size:13px;opacity:.8;margin-left:4px}
+.grade{display:grid;gap:28px;grid-template-columns:minmax(0,1fr) 290px;align-items:start}
+.qfig{margin:18px 0 6px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.qfig p{margin:0;padding:28px 18px;color:#5a6478}
+.qimg{display:block;width:100%;height:auto}
+.lnk-prova{display:inline-block;font-size:14px;color:var(--pen);min-height:32px;padding-top:4px}
+.carregar{margin-top:18px;background:var(--panel);border-radius:12px;padding:16px 18px}
+.carregar p{margin:0 0 12px}.carregar .dica{margin:10px 0 0}
+#img-msg{margin:-8px 0 16px}
+.q{border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,32px);scroll-margin-top:16px}
+.meta{margin:0 0 6px;color:var(--mute);font-size:14px}
+.q h2{font-size:clamp(26px,3.4vw,34px)}
+.tema{margin:8px 0 0;font-size:17px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid transparent;background:var(--pen);color:var(--on);font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;text-decoration:none;cursor:pointer}
+.btn.sec{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.perigo{color:var(--bad)}.btn.cheio{background:var(--bad);color:var(--on)}
+.lnk{background:none;border:0;padding:0;font:inherit;color:var(--pen);text-decoration:underline;cursor:pointer;min-height:32px;text-align:left}
+:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+.abrir{margin-top:18px}
+.dica{font-size:14px;color:var(--mute);margin:8px 0 0}
+.bolhas{display:flex;gap:14px;flex-wrap:wrap;margin:24px 0 18px}
+.bolha{width:60px;height:60px;border-radius:50%;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:800 22px/1 "Public Sans",sans-serif;cursor:pointer;transition:background .15s,color .15s}
+.bolha:hover:not(:disabled){background:var(--panel)}
+.bolha.marcada,.bolha.certa{background:var(--pen);border-color:var(--pen);color:var(--on)}
+.bolha.errada{background:var(--bad);border-color:var(--bad);color:var(--on)}
+.bolha:disabled{cursor:default}.bolha:disabled:not(.certa):not(.errada){opacity:.4}
+.fb{border-radius:12px;padding:14px 16px;background:var(--panel);border-left:4px solid var(--pen)}
+.fb.erro{border-left-color:var(--bad)}.fb p{margin:4px 0 0}
+.aviso{background:var(--panel);border-radius:12px;padding:14px 16px;margin:24px 0 18px}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+.mute{color:var(--mute)}
+.cart h3{font-size:22px}.cart>p{margin:4px 0 14px;font-size:14px}
+.cartao{display:grid;grid-template-rows:repeat(20,auto);grid-auto-flow:column;gap:2px 10px;justify-content:start}
+.cel{display:flex;align-items:center;gap:6px;background:none;border:0;padding:2px 4px;border-radius:8px;font:inherit;font-size:13px;color:var(--mute);cursor:pointer;min-height:30px}
+.cel span{width:2ch;text-align:right;font-variant-numeric:tabular-nums}
+.cel i{display:grid;place-items:center;width:28px;height:20px;border:1.5px solid var(--line);border-radius:10px;font:700 11px/1 "Public Sans",sans-serif;color:var(--on)}
+.cel.ok i{background:var(--pen);border-color:var(--pen)}
+.cel.erro i{background:var(--bad);border-color:var(--bad)}
+.cel.anul i{border-style:dashed;color:var(--off)}
+.cel.atual{outline:2px solid var(--pen)}.cel.fora{opacity:.35}
+.leg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;color:var(--mute);margin-top:14px}
+.leg .cel{cursor:default;min-height:0;padding:0}.leg>span{display:inline-flex;align-items:center;gap:6px}
+.desemp{background:var(--panel)}
+.desemp h2{font-size:clamp(28px,3.6vw,38px);margin-bottom:18px}
+.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:28px}
+.tot div{background:var(--bg);border-radius:14px;padding:16px 18px}
+.tot b{display:block;font:800 clamp(28px,5vw,44px)/1.05 "Public Sans",sans-serif;font-variant-numeric:tabular-nums}
+.tot b.neg{color:var(--bad)}.tot span{font-size:14px;color:var(--mute)}
+.cols{display:grid;gap:32px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.cols h3{font-size:22px}.cols>div>p{font-size:14px;margin:4px 0 12px}
+.lin{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 6.5em;gap:12px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:8px 0;font:inherit;color:var(--ink);text-align:left;cursor:pointer;min-height:44px}
+.lin small{color:var(--mute);font-size:13px}
+.barra{position:relative;height:10px;background:var(--bg);border-radius:5px}
+.barra i{position:absolute;inset:0 auto 0 0;background:var(--pen);border-radius:5px}
+.barra i.neg{background:var(--bad)}
+.barra em{position:absolute;top:-4px;bottom:-4px;left:50%;width:2px;background:var(--ink);opacity:.35}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rev{list-style:none;margin:8px 0 0;padding:0}
+.rev li{padding:8px 0;border-bottom:1px solid var(--line)}
+.rev small{display:block;color:var(--mute);font-size:13px}
+.acoes{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.fonte{font-size:13px;color:var(--mute);margin-top:24px;max-width:80ch}
+.dlg{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:center;padding:16px;z-index:9}
+.dlg[hidden]{display:none}
+.dlg>div{background:var(--bg);border-radius:16px;padding:24px;max-width:420px}
+@media(max-width:900px){.grade,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.tot{grid-template-columns:minmax(0,1fr)}.lin{grid-template-columns:minmax(0,1fr) 6em}.lin .barra{grid-column:1/-1;grid-row:2}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band topo"><div class="wrap">
+  <h1>Questões da OAB</h1>
+  <p>As 800 questões oficiais da 1ª fase, do 38º ao 47º Exame. Veja a questão aqui, marque sua resposta e descubra onde você mais erra.</p>
+  <p class="sync" id="sync">Suas respostas ficam salvas neste navegador.</p>
+</div></header>
+<p class="band carga" id="carga">Carregando o acervo…</p>
+<main id="app" hidden>
+  <section class="band" id="work"><div class="wrap">
+    <div class="filtros">
+      <label>Exame<select id="f-ex"></select></label>
+      <label>Disciplina<select id="f-di"></select></label>
+      <div class="modo" role="group" aria-label="Quais questões mostrar">
+        <button data-mo="pend">Sem resposta <small></small></button><button data-mo="erro">Erradas <small></small></button><button data-mo="todas">Todas <small></small></button>
+      </div>
+    </div>
+    <p class="dica" id="img-msg" aria-live="polite" hidden></p>
+    <div class="grade">
+      <article class="q" id="q" aria-live="polite"></article>
+      <aside class="cart">
+        <h3 id="cart-t"></h3><p class="mute" id="cart-r"></p>
+        <div class="cartao" id="cartao"></div>
+        <p class="leg"><span><span class="cel ok"><i>A</i></span>acerto</span><span><span class="cel erro"><i>B</i></span>erro</span><span><span class="cel anul"><i>–</i></span>anulada</span><span>Toque num número para ir à questão.</span></p>
+      </aside>
+    </div>
+  </div></section>
+  <section class="band desemp"><div class="wrap">
+    <h2>Seu desempenho</h2>
+    <div class="tot" id="tot"></div>
+    <div class="cols">
+      <div><h3>Por disciplina</h3><p class="mute">Na ordem do peso na prova. O traço marca 50%. Toque numa disciplina para treinar só ela.</p><div id="disc"></div></div>
+      <div><h3>Para revisar <span id="rev-n"></span></h3><ul class="rev" id="rev"></ul></div>
+    </div>
+    <div class="acoes"><button class="btn sec" id="copiar">Copiar resumo</button><button class="btn sec perigo" id="zerar">Apagar minhas respostas</button></div>
+    <div class="acoes" id="img-acoes"></div>
+    <p class="fonte">Ferramenta de estudo, sem vínculo com a OAB ou a FGV. Provas Tipo 1 e gabaritos definitivos publicados pela FGV em oab.fgv.br. Tema e base legal são rótulos de estudo: confira na lei seca. Questões anuladas ficam fora da conta.</p>
+  </div></section>
+</main>
+<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlg-t"><div>
+  <h3 id="dlg-t">Apagar todas as respostas?</h3>
+  <p>Seu desempenho volta a zero, aqui e na sua conta. Não dá para desfazer.</p>
+  <div class="acoes"><button class="btn sec" id="nao">Cancelar</button><button class="btn cheio" id="sim">Apagar</button></div>
+</div></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const K='oab-resolver-v1',ROT={pend:'sem resposta',ok:'acerto',erro:'erro',anul:'anulada'};
+let Q=[],D={},PROVA={},byId={},peso={},resp={},zerado=0,filt={ex:'',di:'',mo:'pend'},cur=null,sel=null,refazer=false,verTema=false;
+let ref=null,saving=false,dirty=false;
+try{const s=JSON.parse(localStorage.getItem(K)||'{}');if(s.resp&&typeof s.resp==='object')resp=s.resp;zerado=+s.zerado||0;if(s.filt)Object.assign(filt,s.filt);cur=s.cur||null}catch(e){}
+const guardar=()=>{try{localStorage.setItem(K,JSON.stringify({resp,zerado,filt,cur}))}catch(e){}};
+const valido=(id,r)=>/^\d{2}-\d{2}$/.test(id)&&!!r&&/^[ABCD]$/.test(r.r)&&typeof r.em==='number';
+const estado=q=>q.anulada?'anul':!resp[q.id]?'pend':resp[q.id].ok?'ok':'erro';
+const doFiltro=q=>(!filt.ex||q.exame==filt.ex)&&(!filt.di||q.disciplina===filt.di);
+const pl=(n,s,p)=>`${n} ${n===1?s:p}`;
+const lista=()=>Q.filter(q=>doFiltro(q)&&(filt.mo==='todas'||estado(q)===filt.mo));
+
+function status(k){$('#sync').textContent={local:'Suas respostas ficam salvas neste navegador.',ok:'Suas respostas ficam salvas na sua conta.',lento:'Conectando à sua conta para salvar as respostas…',erro:'Não consegui salvar na sua conta agora. As respostas continuam guardadas neste navegador.',leitura:'Esta página não consegue salvar na sua conta. As respostas ficam neste navegador.'}[k]}
+
+async function carregar(){
+  for(const u of ['questoes.json','../acervo/questoes.json']){
+    let r;try{r=await fetch(u)}catch(e){continue}
+    if(!r.ok)continue;
+    if(!r.body)return r.json();
+    const rd=r.body.getReader(),partes=[];let n=0;
+    for(;;){const {done,value}=await rd.read();if(done)break;partes.push(value);n+=value.length;$('#carga').textContent=`Carregando o acervo… ${Math.round(n/1024)} KB`}
+    return JSON.parse(new TextDecoder().decode(await new Blob(partes).arrayBuffer()));
+  }
+  throw new Error('acervo indisponível');
+}
+
+function montarFiltros(){
+  const exs=[...new Set(Q.map(q=>q.exame))];
+  $('#f-ex').innerHTML='<option value="">Todos os exames</option>'+exs.map(e=>`<option value="${e}">${e}º Exame</option>`).join('');
+  $('#f-di').innerHTML='<option value="">Todas as disciplinas</option>'+Object.keys(D).map(k=>`<option value="${esc(k)}">${esc(D[k])}</option>`).join('');
+  $('#f-ex').value=filt.ex;if($('#f-ex').value!==String(filt.ex))filt.ex='';
+  $('#f-di').value=filt.di;if($('#f-di').value!==filt.di)filt.di='';
+}
+
+function renderModo(){
+  const base=Q.filter(doFiltro),c={pend:0,erro:0,todas:base.length};
+  base.forEach(q=>{const e=estado(q);if(e in c)c[e]++});
+  document.querySelectorAll('[data-mo]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.mo===filt.mo));b.querySelector('small').textContent=c[b.dataset.mo]});
+}
+
+function renderQ(){
+  const q=byId[cur],box=$('#q');
+  if(!q){box.innerHTML=`<p class="meta">Filtro vazio</p><h2>${filt.mo==='erro'?'Nenhum erro aqui':'Tudo respondido aqui'}</h2><p class="mute">${filt.mo==='erro'?'Você não errou nenhuma questão deste filtro.':'Não sobrou questão sem resposta neste filtro.'} Mude o exame, a disciplina ou mostre todas.</p>`;return}
+  const r=resp[q.id],feita=!!r&&!refazer,url=`${PROVA[q.exame]}#page=${q.pagina}`;
+  let corpo;
+  if(q.anulada)corpo=`<p class="aviso">Questão anulada pela FGV: conta como acerto para todos. Vale ler para estudar, mas ela fica fora do seu desempenho.${q.base?` Base legal: ${esc(q.base)}.`:''}</p>`;
+  else{
+    corpo=`<div class="bolhas" role="group" aria-label="Sua resposta">${['A','B','C','D'].map(L=>{let c='';if(feita){if(L===q.gabarito)c='certa';else if(L===r.r)c='errada'}else if(L===sel)c='marcada';return `<button class="bolha ${c}" data-l="${L}" aria-pressed="${feita?L===r.r:L===sel}"${feita?' disabled':''}>${L}</button>`}).join('')}</div>`;
+    corpo+=feita?`<div class="fb ${r.ok?'ok':'erro'}"><strong>${r.ok?'Você acertou.':`Você marcou ${r.r}. O gabarito é ${q.gabarito}.`}</strong><p>${q.base?`Base legal: ${esc(q.base)}.`:'Sem base legal específica.'}${r.n>1?` ${r.n} tentativas; na primeira, ${r.p?'acertou':'errou'}.`:''}</p><button class="lnk" id="refazer">Responder de novo</button></div>`
+      :`<button class="btn" id="conf"${sel?'':' disabled'}>Confirmar resposta</button><p class="dica">No teclado: A, B, C ou D e depois Enter. Setas mudam de questão.</p>`;
+  }
+  const L=lista(),pos=L.findIndex(x=>x.id===q.id);
+  box.innerHTML=`<p class="meta">${q.exame}º Exame · Questão ${q.n} · página ${q.pagina} da prova</p>
+<h2>${esc(D[q.disciplina])}</h2>
+${feita||verTema||q.anulada?`<p class="tema">${esc(q.tema)}</p>`:'<button class="lnk" id="vertema">Mostrar o tema (pode entregar a resposta)</button>'}
+${blocoQuestao(q,url)}
+${corpo}
+<div class="nav"><button class="btn sec" id="ant">← Anterior</button><span class="mute">${pos>=0?`${pos+1} de ${L.length} no filtro`:`${L.length} no filtro`}</span><button class="btn sec" id="prox">Próxima →</button></div>`;
+}
+
+function renderCartao(){
+  const q=byId[cur],ex=q?q.exame:(+filt.ex||Q[0].exame);
+  const doEx=Q.filter(x=>x.exame===ex).sort((a,b)=>a.n-b.n),c={pend:0,ok:0,erro:0,anul:0};
+  doEx.forEach(x=>c[estado(x)]++);
+  $('#cart-t').textContent=`Cartão-resposta do ${ex}º Exame`;
+  $('#cart-r').textContent=`${pl(c.ok,'acerto','acertos')} · ${pl(c.erro,'erro','erros')} · ${c.pend} sem resposta${c.anul?` · ${pl(c.anul,'anulada','anuladas')}`:''}`;
+  $('#cartao').innerHTML=doEx.map(x=>{const e=estado(x),r=resp[x.id];return `<button class="cel ${e}${x.id===cur?' atual':''}${filt.di&&x.disciplina!==filt.di?' fora':''}" data-id="${x.id}" title="${esc(D[x.disciplina])}" aria-label="Questão ${x.n}: ${ROT[e]}"><span>${x.n}</span><i>${e==='anul'?'–':r?esc(r.r):''}</i></button>`}).join('');
+}
+
+function renderStats(){
+  const val=Q.filter(q=>!q.anulada),fe=val.filter(q=>resp[q.id]),ac=fe.filter(q=>resp[q.id].ok);
+  const pct=fe.length?Math.round(100*ac.length/fe.length):null;
+  $('#tot').innerHTML=`<div><b>${fe.length}</b><span>resolvidas de ${val.length}</span></div><div><b>${ac.length}</b><span>${ac.length===1?'acerto':'acertos'}</span></div><div><b class="${pct!=null&&pct<50?'neg':''}">${pct==null?'–':pct+'%'}</b><span>de aproveitamento; para passar, 50%</span></div>`;
+  const rows=Object.keys(D).map(k=>{const qs=val.filter(q=>q.disciplina===k),f=qs.filter(q=>resp[q.id]),a=f.filter(q=>resp[q.id].ok);return {k,f:f.length,a:a.length,t:qs.length,p:f.length?a.length/f.length:null}}).sort((x,y)=>(peso[y.k]||0)-(peso[x.k]||0)||D[x.k].localeCompare(D[y.k],'pt'));
+  $('#disc').innerHTML=rows.map(o=>`<button class="lin" data-di="${esc(o.k)}"><span>${esc(D[o.k])}<br><small>${peso[o.k]||0} por prova · ${o.f} de ${o.t} feitas</small></span><span class="barra"><i class="${o.p!=null&&o.p<.5?'neg':''}" style="width:${o.p==null?0:Math.round(o.p*100)}%"></i><em></em></span><span class="num">${o.p==null?'–':Math.round(o.p*100)+'%'}<br><small>${pl(o.a,'acerto','acertos')}</small></span></button>`).join('');
+  const err=val.filter(q=>resp[q.id]&&!resp[q.id].ok).sort((a,b)=>resp[b.id].em-resp[a.id].em);
+  $('#rev-n').textContent=err.length?`(${err.length})`:'';
+  $('#rev').innerHTML=err.length?err.slice(0,80).map(q=>`<li><button class="lnk" data-id="${q.id}">${q.exame}º Exame, questão ${q.n}</button> · ${esc(q.tema)}<small>${esc(D[q.disciplina])}${q.base?' · '+esc(q.base):''}</small></li>`).join(''):'<li class="mute">Nenhum erro ainda. Cada questão errada aparece aqui, com o tema e a base legal para revisar.</li>';
+}
+
+function render(){renderModo();renderQ();renderCartao();renderStats()}
+
+// Imagens das questões: vêm da pasta "Questões OAB" do computador e ficam só neste navegador (IndexedDB)
+let idb=null,temImg=new Set(),mem=new Map(),img={id:null,url:null},pedindo=null;
+const altImg=q=>`Questão ${q.n} do ${q.exame}º Exame, como está na prova oficial`;
+function msgImg(t){const e=$('#img-msg');e.textContent=t;e.hidden=!t}
+function blocoQuestao(q,url){
+  const prova=`<a class="lnk-prova" href="${esc(url)}" target="_blank" rel="noopener">Ver na prova oficial ↗</a>`;
+  if(temImg.has(q.id)){
+    if(img.id!==q.id)setTimeout(()=>carregarImg(q.id),0);
+    return `<figure class="qfig" id="qfig">${img.id===q.id?`<img class="qimg" src="${img.url}" alt="${altImg(q)}">`:'<p>Carregando a questão…</p>'}</figure>${prova}`;
+  }
+  const botao=`<div><a class="btn abrir" href="${esc(url)}" target="_blank" rel="noopener">Abrir a questão na prova oficial ↗</a></div>`;
+  if(temImg.size)return `<p class="aviso">A imagem desta questão não está neste navegador. Carregue a pasta de novo lá embaixo, ou abra a prova.</p>${botao}`;
+  return `<div class="carregar"><p><strong>Veja a questão aqui mesmo.</strong> Escolha uma vez a pasta <em>Questões OAB</em>, que está em Documentos. As imagens ficam guardadas só neste navegador: nada é enviado para a internet.</p><label class="btn">Escolher a pasta<input type="file" webkitdirectory multiple hidden></label><p class="dica">O Chrome vai perguntar se pode carregar os arquivos. Pode confirmar: é só para esta página ler as imagens.</p></div>${botao}<p class="dica">Sem a pasta, a prova da FGV abre fora daqui, já na página da questão.</p>`;
+}
+function blobDe(id){
+  if(mem.has(id))return Promise.resolve(mem.get(id));
+  if(!idb)return Promise.resolve(null);
+  return new Promise((ok,ko)=>{const r=idb.transaction('img').objectStore('img').get(id);r.onsuccess=()=>ok(r.result||null);r.onerror=()=>ko(r.error)});
+}
+async function carregarImg(id){
+  if(pedindo===id||img.id===id)return;pedindo=id;
+  let b=null;try{b=await blobDe(id)}catch(e){}
+  if(pedindo===id)pedindo=null;
+  if(cur!==id)return;
+  if(!b){temImg.delete(id);renderQ();renderImgSt();return}
+  if(img.url)URL.revokeObjectURL(img.url);
+  img={id,url:URL.createObjectURL(b)};
+  const fig=$('#qfig');if(fig)fig.innerHTML=`<img class="qimg" src="${img.url}" alt="${altImg(byId[id])}">`;
+}
+function renderImgSt(){
+  const n=temImg.size;
+  $('#img-acoes').innerHTML=n?`<span class="mute">${pl(n,'questão guardada','questões guardadas')} neste navegador.</span><label class="btn sec">Carregar a pasta de novo<input type="file" webkitdirectory multiple hidden></label><button class="btn sec perigo" id="tirar">Remover as imagens</button>`:'';
+}
+async function carregarPasta(files){
+  const lista=[];
+  for(const f of files){
+    const m=(f.webkitRelativePath||f.name).match(/(\d{2})\D{0,3}Exame[\\/]+Q(\d{2})\b[^\\/]*\.png$/i);
+    if(m&&byId[m[1]+'-'+m[2]])lista.push([m[1]+'-'+m[2],f]);
+  }
+  if(!lista.length){msgImg('Não achei as imagens das questões nessa pasta. Escolha a pasta Questões OAB, que fica em Documentos.');return}
+  let n=0,soMemoria=!idb;
+  for(let i=0;i<lista.length;i+=50){
+    const parte=lista.slice(i,i+50);
+    if(!soMemoria){try{await new Promise((ok,ko)=>{const t=idb.transaction('img','readwrite'),s=t.objectStore('img');parte.forEach(([id,f])=>s.put(f,id));t.oncomplete=ok;t.onerror=t.onabort=()=>ko(t.error)})}catch(e){soMemoria=true}}
+    if(soMemoria)parte.forEach(([id,f])=>mem.set(id,f));
+    parte.forEach(([id])=>temImg.add(id));n+=parte.length;
+    msgImg(`Guardando as questões… ${n} de ${lista.length}`);
+  }
+  if(img.id&&lista.some(([id])=>id===img.id)){URL.revokeObjectURL(img.url);img={id:null,url:null}}
+  msgImg(soMemoria?`${pl(n,'questão carregada','questões carregadas')}. Este navegador não deixou guardar as imagens: quando voltar, escolha a pasta de novo.`:`${pl(n,'questão guardada','questões guardadas')} neste navegador. Da próxima vez elas já aparecem.`);
+  renderQ();renderImgSt();
+}
+async function tirarImgs(){
+  try{if(idb)await new Promise((ok,ko)=>{const t=idb.transaction('img','readwrite');t.objectStore('img').clear();t.oncomplete=ok;t.onerror=t.onabort=()=>ko(t.error)})}catch(e){}
+  mem.clear();temImg.clear();if(img.url)URL.revokeObjectURL(img.url);img={id:null,url:null};
+  msgImg('Imagens removidas deste navegador.');renderQ();renderImgSt();
+}
+async function iniciarImgs(){
+  try{
+    idb=await new Promise((ok,ko)=>{const r=indexedDB.open('oab-questoes',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error);r.onblocked=()=>ko(new Error('bloqueado'))});
+    const ks=await new Promise((ok,ko)=>{const r=idb.transaction('img').objectStore('img').getAllKeys();r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
+    ks.forEach(k=>{if(byId[k])temImg.add(k)});
+  }catch(e){idb=null}
+  renderQ();renderImgSt();
+}
+function abrir(id,rolar){cur=id;sel=null;refazer=false;verTema=false;guardar();render();if(rolar)$('#q').scrollIntoView({block:'start'})}
+function ir(d){const L=lista();if(!L.length){cur=null;guardar();render();return}const i=byId[cur]?byId[cur].i:-1;const q=d>0?(L.find(x=>x.i>i)||L[0]):([...L].reverse().find(x=>x.i<i)||L[L.length-1]);abrir(q.id)}
+function novoFiltro(){filt.ex=$('#f-ex').value;filt.di=$('#f-di').value;const L=lista();cur=L.length?L[0].id:null;sel=null;refazer=false;verTema=false;guardar();render()}
+function confirmar(){const q=byId[cur];if(!q||q.anulada||!sel)return;const a=resp[q.id],ok=sel===q.gabarito;resp[q.id]={r:sel,ok,n:(a?a.n:0)+1,p:a?a.p:ok,em:Date.now()};sel=null;refazer=false;guardar();render();salvar()}
+function marcar(L){sel=L;renderQ();const b=$(`.bolha[data-l="${L}"]`);if(b)b.focus()}
+
+async function copiar(b){
+  const fe=Q.filter(q=>!q.anulada&&resp[q.id]),ac=fe.filter(q=>resp[q.id].ok);
+  const t=[`Meu desempenho nas questões oficiais da OAB (Exames 38º a 47º): ${pl(fe.length,'resolvida','resolvidas')}, ${pl(ac.length,'acerto','acertos')}${fe.length?` (${Math.round(100*ac.length/fe.length)}%)`:''}.`,'','Por disciplina:'];
+  Object.keys(D).forEach(k=>{const f=fe.filter(q=>q.disciplina===k);if(f.length)t.push(`- ${D[k]}: ${f.filter(q=>resp[q.id].ok).length} de ${f.length}`)});
+  const err=fe.filter(q=>!resp[q.id].ok);
+  if(err.length){t.push('','Erros:');err.forEach(q=>t.push(`- ${q.exame}º Exame, questão ${q.n} · ${D[q.disciplina]} · ${q.tema}${q.base?' · '+q.base:''}`))}
+  try{await navigator.clipboard.writeText(t.join('\n'));b.textContent='Copiado'}catch(e){b.textContent='Não consegui copiar'}
+  setTimeout(()=>{b.textContent='Copiar resumo'},2500);
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.l){if(!t.disabled)marcar(t.dataset.l);return}
+  if(t.dataset.mo){filt.mo=t.dataset.mo;novoFiltro();return}
+  if(t.dataset.id){abrir(t.dataset.id,true);return}
+  if(t.dataset.di!==undefined){$('#f-di').value=t.dataset.di;novoFiltro();$('#work').scrollIntoView({block:'start'});return}
+  switch(t.id){
+    case 'conf':confirmar();break;
+    case 'prox':ir(1);break;
+    case 'ant':ir(-1);break;
+    case 'refazer':refazer=true;sel=null;renderQ();break;
+    case 'vertema':verTema=true;renderQ();break;
+    case 'copiar':copiar(t);break;
+    case 'tirar':tirarImgs();break;
+    case 'zerar':$('#dlg').hidden=false;$('#nao').focus();break;
+    case 'nao':$('#dlg').hidden=true;break;
+    case 'sim':resp={};zerado=Date.now();guardar();$('#dlg').hidden=true;render();salvar();break;
+  }
+});
+$('#f-ex').addEventListener('change',novoFiltro);
+document.addEventListener('change',e=>{const t=e.target;if(t.type==='file'&&t.files&&t.files.length){const fs=[...t.files];t.value='';carregarPasta(fs)}});
+$('#f-di').addEventListener('change',novoFiltro);
+document.addEventListener('keydown',e=>{
+  if(!$('#dlg').hidden){if(e.key==='Escape')$('#dlg').hidden=true;return}
+  if(e.ctrlKey||e.metaKey||e.altKey||e.target.matches('select,input,textarea')||!Q.length)return;
+  const q=byId[cur],k=e.key.toUpperCase();
+  if(k.length===1&&'ABCD'.includes(k)&&q&&!q.anulada&&!(resp[q.id]&&!refazer)){marcar(k);e.preventDefault()}
+  else if(e.key==='Enter'&&sel&&(!e.target.matches('a,button')||e.target.dataset.l)){confirmar();e.preventDefault()}
+  else if(e.key==='ArrowRight')ir(1);
+  else if(e.key==='ArrowLeft')ir(-1);
+});
+
+function mesclar(rem,remZ){
+  let mudou=false,novo=false;
+  if(remZ>zerado){zerado=remZ;mudou=true}else if(zerado>remZ)novo=true;
+  for(const id in resp)if(resp[id].em<=zerado){delete resp[id];mudou=true}
+  for(const id in rem){const r=rem[id];if(!valido(id,r)||r.em<=zerado)continue;if(!resp[id]||resp[id].em<r.em){resp[id]={r:r.r,ok:!!r.ok,n:+r.n||1,p:!!r.p,em:r.em};mudou=true}}
+  for(const id in resp){const r=rem[id];if(!r||r.em<resp[id].em)novo=true}
+  return {mudou,novo};
+}
+async function salvar(){
+  if(!ref)return;dirty=true;if(saving)return;saving=true;
+  while(dirty&&ref){
+    dirty=false;const corpo={v:1,resp:JSON.parse(JSON.stringify(resp)),zerado,atualizado:Date.now()};
+    let falha=null;try{await ref.set(corpo)}catch(e){falha=e||{}}
+    if(falha&&falha.code==='unavailable'){await new Promise(r=>setTimeout(r,800+Math.random()*1200));falha=null;try{await ref.set(corpo)}catch(e){falha=e||{}}}
+    if(!falha)status('ok');else if(falha.code==='invalid_argument'){status('leitura');ref=null}else status('erro');
+  }
+  saving=false;
+}
+function ouvir(tentativa){
+  const tm=setTimeout(()=>status('lento'),10000);
+  ref.onSnapshot(s=>{
+    const d=s.exists?(s.data()||{}):{};
+    const {mudou,novo}=mesclar(d.resp&&typeof d.resp==='object'?d.resp:{},+d.zerado||0);
+    if(mudou){guardar();if(Q.length)render()}
+    if(!s.metadata.fromCache){clearTimeout(tm);if(!saving)status('ok');if(novo&&!s.metadata.hasPendingWrites)salvar()}
+  },e=>{
+    clearTimeout(tm);const c=e&&e.code;
+    if(c==='unavailable'&&tentativa<2){status('lento');setTimeout(()=>ouvir(tentativa+1),2000+Math.random()*2000);return}
+    if(c==='revoked'){ref=null;status('local')}else status('erro');
+  });
+}
+async function conectar(){
+  if(!window.claude||typeof window.claude.use!=='function'){
+    if(document.readyState!=='complete'){addEventListener('load',conectar,{once:true});return}
+    status('local');return;
+  }
+  status('lento');
+  let u=null,db=null,uid=null;
+  try{[u,db]=await Promise.all([window.claude.use('user'),window.claude.use('db')]);uid=u?await u.id():null}catch(e){}
+  if(!db||!uid){status('local');return}
+  try{ref=db.doc('progresso/'+uid)}catch(e){status('local');return}
+  ouvir(0);
+}
+
+carregar().then(d=>{
+  D=d.disciplinas;d.exames.forEach(e=>{PROVA[e.exame]=e.prova});
+  Q=d.questoes.slice().sort((a,b)=>b.exame-a.exame||a.n-b.n);Q.forEach((q,i)=>{q.i=i;byId[q.id]=q});
+  Q.filter(q=>q.exame===Q[0].exame).forEach(q=>{peso[q.disciplina]=(peso[q.disciplina]||0)+1});
+  for(const id in resp)if(!byId[id]||!valido(id,resp[id]))delete resp[id];
+  montarFiltros();
+  if(!byId[cur]||!doFiltro(byId[cur])){const L=lista();cur=L.length?L[0].id:null}
+  $('#carga').hidden=true;$('#app').hidden=false;render();iniciarImgs();
+}).catch(()=>{$('#carga').textContent='Não consegui carregar o acervo de questões. Recarregue a página.'});
+conectar();
+}
+</script>
+</body>
+</html>
