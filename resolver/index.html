@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Questões da OAB</title>
-<meta name="claude:search" content="Resolvedor das questões oficiais da 1ª fase do Exame de Ordem, do 38º ao 47º exame. A pessoa filtra por exame e disciplina, vê a imagem da questão, recortada no próprio navegador a partir da prova oficial em PDF, marca A, B, C ou D e vê o gabarito e a fundamentação: o Claude lê a questão e explica por que cada alternativa está certa ou errada, citando o artigo de lei. Parece um cartão-resposta de prova com bolhas preenchidas a caneta, com um painel de desempenho por disciplina e uma lista de erros para revisar.">
+<meta name="claude:search" content="Resolvedor das questões oficiais da 1ª fase do Exame de Ordem, do 38º ao 47º exame. A pessoa filtra por exame e disciplina, vê a imagem da questão, recortada no próprio navegador a partir da prova oficial em PDF, marca A, B, C ou D e vê o gabarito e a fundamentação já escrita: por que cada alternativa está certa ou errada, com a lei, o artigo e os pontos de atenção. Parece um cartão-resposta de prova com bolhas preenchidas a caneta, com um painel de desempenho por disciplina e uma lista de erros para revisar.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;800&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
 <style>
@@ -161,7 +161,7 @@ label.lnk{display:inline;font-size:inherit}
     </div>
     <div class="acoes"><button class="btn sec" id="copiar">Copiar resumo</button><button class="btn sec perigo" id="zerar">Apagar minhas respostas</button></div>
     <div class="acoes" id="img-acoes"></div>
-    <p class="fonte">Ferramenta de estudo, sem vínculo com a OAB ou a FGV. Provas Tipo 1 e gabaritos definitivos publicados pela FGV em oab.fgv.br. Tema e base legal do índice são rótulos de estudo, e a fundamentação é escrita pelo Claude: confira os artigos na lei seca. Questões anuladas ficam fora da conta.</p>
+    <p class="fonte">Ferramenta de estudo, sem vínculo com a OAB ou a FGV. Provas Tipo 1 e gabaritos definitivos publicados pela FGV em oab.fgv.br. Tema e base legal do índice são rótulos de estudo, e a fundamentação são material de estudo: confira os artigos na lei seca. Questões anuladas ficam fora da conta.</p>
   </div></section>
 </main>
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlg-t"><div>
@@ -215,9 +215,9 @@ function renderModo(){
 function renderQ(){
   const q=byId[cur],box=$('#q');
   if(!q){box.innerHTML=`<p class="meta">Filtro vazio</p><h2>${filt.mo==='erro'?'Nenhum erro aqui':'Tudo respondido aqui'}</h2><p class="mute">${filt.mo==='erro'?'Você não errou nenhuma questão deste filtro.':'Não sobrou questão sem resposta neste filtro.'} Mude o exame, a disciplina ou mostre todas.</p>`;return}
-  const r=resp[q.id],feita=!!r&&!refazer,url=`${PROVA[q.exame]}#page=${q.pagina}`;
+  carregarCom(q.exame);const r=resp[q.id],feita=!!r&&!refazer,url=`${PROVA[q.exame]}#page=${q.pagina}`;
   let corpo;
-  if(q.anulada)corpo=`<p class="aviso">Questão anulada pela FGV: conta como acerto para todos. Vale ler para estudar, mas ela fica fora do seu desempenho.${q.base?` Base legal: ${esc(q.base)}.`:''}</p>`;
+  if(q.anulada)corpo=`<p class="aviso">Questão anulada pela FGV: conta como acerto para todos. Vale ler para estudar, mas ela fica fora do seu desempenho.</p>${htmlFund(q,null)}`;
   else{
     corpo=`<div class="bolhas" role="group" aria-label="Sua resposta">${['A','B','C','D'].map(L=>{let c='';if(feita){if(L===q.gabarito)c='certa';else if(L===r.r)c='errada'}else if(L===sel)c='marcada';return `<button class="bolha ${c}" data-l="${L}" aria-pressed="${feita?L===r.r:L===sel}"${feita?' disabled':''}>${L}</button>`}).join('')}</div>`;
     corpo+=feita?`<div class="fb ${r.ok?'ok':'erro'}"><strong>${r.ok?'Você acertou.':`Você marcou ${r.r}. O gabarito é ${q.gabarito}.`}</strong>${r.n>1?`<p>${r.n} tentativas; na primeira, ${r.p?'acertou':'errou'}.</p>`:''}<button class="lnk" id="refazer">Responder de novo</button></div>${htmlFund(q,r)}`
@@ -447,142 +447,62 @@ async function iniciarImgs(){
   }catch(e){idb=null}
   imgsProntas=true;renderQ();renderImgSt();
 }
-// Fundamentação: o Claude lê a imagem da questão e explica cada alternativa com a lei.
-// Fica guardada neste navegador e, quando quem pede é a dona da página, também em comentarios/<id>, para todos lerem.
-const KC='oab-com-v1:',FUND={};
-const OFF=['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','images_unavailable'];
-const MSG_FORA='A fundamentação é escrita pelo Claude: abra esta página no Claude, com a sua conta.';
-let sampleP=null,dbC=null,semClaude='',relogio=null;
-const getSample=()=>sampleP||(sampleP=window.claude&&typeof window.claude.use==='function'?Promise.resolve(window.claude.use('sample')).catch(()=>null):Promise.resolve(null));
+// Fundamentação: escrita antes para cada questão e guardada em comentarios/<exame>.json.
+// A página só mostra depois que a pessoa responde.
+const COM={},comP={};
+try{Object.keys(localStorage).forEach(k=>{if(k.startsWith('oab-com-v1:'))localStorage.removeItem(k)})}catch(e){}
+function carregarCom(ex){
+  if(!comP[ex])comP[ex]=(async()=>{
+    let d=null;
+    for(const u of [`comentarios/${ex}.json`,`../acervo/comentarios/${ex}.json`]){try{const r=await fetch(u);if(r.ok){d=await r.json();break}}catch(e){}}
+    COM[ex]=d&&d.questoes&&typeof d.questoes==='object'?d.questoes:null;
+    if(!COM[ex])setTimeout(()=>{delete comP[ex]},30000);
+    const q=byId[cur];if(q&&q.exame===ex)renderFund(q.id);
+  })();
+  return comP[ex];
+}
 function normalizar(d){
   if(!d||typeof d!=='object')return null;
-  const s=(v,n=1200)=>typeof v==='string'?v.trim().slice(0,n):'';
+  const s=(v,n=2500)=>typeof v==='string'?v.trim().slice(0,n):'';
   const al={},alts=d.alternativas&&typeof d.alternativas==='object'?d.alternativas:{};
-  for(const L of 'ABCD'){const a=alts[L]&&typeof alts[L]==='object'?alts[L]:{};al[L]={porque:s(a.porque),base:s(a.base,300)};if(!al[L].porque)return null}
-  const disp=(Array.isArray(d.dispositivos)?d.dispositivos:[]).slice(0,8).map(x=>x&&typeof x==='object'?{ref:s(x.ref,200),diz:s(x.diz,600),conferir:x.conferir===true||x.conferir==='true'}:{ref:''}).filter(x=>x.ref);
-  return {resumo:s(d.resumo,400),alternativas:al,dispositivos:disp,pegadinha:s(d.pegadinha,600),aviso:s(d.aviso,800)};
+  for(const L of 'ABCD'){const a=alts[L]&&typeof alts[L]==='object'?alts[L]:{};al[L]={marca:s(a.marca,80),porque:s(a.porque)};if(!al[L].porque)return null}
+  return {gab:s(d.gab,10),tema:s(d.tema,400),resumo:s(d.resumo,1200),alternativas:al,notas:(Array.isArray(d.notas)?d.notas:[]).slice(0,8).map(x=>s(x)).filter(Boolean)};
 }
-function lerLocal(q){try{const d=JSON.parse(localStorage.getItem(KC+q.id)||'null');return d&&d.gab===q.gabarito?normalizar(d.c):null}catch(e){return null}}
-function guardarLocal(q,c){try{localStorage.setItem(KC+q.id,JSON.stringify({gab:q.gabarito,c,em:Date.now()}))}catch(e){}}
-function promptFund(q){
-  return `Você é professor de cursinho preparatório para a 1ª fase da OAB (banca FGV). A imagem anexa é a questão ${q.n} do ${q.exame}º Exame de Ordem Unificado (prova Tipo 1), da disciplina ${D[q.disciplina]}. O gabarito definitivo da FGV é a alternativa ${q.gabarito}.
-
-Escreva a fundamentação para quem está estudando:
-1. Para cada alternativa (A, B, C e D), explique em 1 a 3 frases por que ela está certa ou errada, apoiando-se no dispositivo legal, súmula ou tese que decide o ponto. Na alternativa ${q.gabarito}, mostre o raciocínio completo.
-2. Cite os dispositivos assim: "art. 5º, LXVIII, da CF", "art. 34, XX, do EAOAB (Lei 8.906/1994)", "Súmula 593 do STJ". Diga sempre o nome ou o número da lei.
-3. Nunca invente artigo, súmula, tese ou número. Se não tiver certeza do número exato, diga isso no texto e marque "conferir": true no dispositivo.
-4. Use a legislação vigente. Se a lei ou a jurisprudência mudou depois da prova e isso afeta a resposta, explique em "aviso". Se você discordar do gabarito, diga por quê em "aviso", mas explique a resposta da FGV.
-5. Não copie o enunciado nem as alternativas: refira-se a elas pela letra e resuma a ideia em poucas palavras.
-6. Português do Brasil, frases curtas e diretas, sem markdown. No máximo 450 palavras no total.
-
-Responda só com um objeto JSON neste formato:
-{"resumo":"o que a questão cobra, em uma frase","alternativas":{"A":{"porque":"por que está certa ou errada","base":"o dispositivo que decide, ou vazio"},"B":{"porque":"…","base":"…"},"C":{"porque":"…","base":"…"},"D":{"porque":"…","base":"…"}},"dispositivos":[{"ref":"art. 28, I, do EAOAB (Lei 8.906/1994)","diz":"o que ele determina, em uma frase","conferir":false}],"pegadinha":"a armadilha da FGV nesta questão, ou vazio","aviso":"mudança na lei ou divergência com o gabarito, ou vazio"}
-
-Em "dispositivos", liste de 1 a 4 dispositivos centrais para a questão.`;
-}
-const textoGerando=f=>`O Claude está lendo a questão e escrevendo a fundamentação… ${Math.round((Date.now()-f.t0)/1000)} s`;
-function corpoFund(q,r,f){
-  const c=f.c,G=q.gabarito,M=r.r,ok=M===G;
-  const bloco=(L,titulo,cls)=>{const a=c.alternativas[L];return `<div class="alt ${cls}"><h4>${titulo}</h4><p>${esc(a.porque)}</p>${a.base?`<p class="base">Base: ${esc(a.base)}</p>`:''}</div>`};
-  let h=c.resumo?`<p>${esc(c.resumo)}</p>`:'';
-  if(!ok)h+=bloco(M,`Por que a ${M} está errada`,'errada');
-  h+=bloco(G,`Por que a ${G} está correta`,'certa');
-  if(c.dispositivos.length)h+=`<h4>Lei seca</h4><ul class="disp">${c.dispositivos.map(d=>`<li><strong>${esc(d.ref)}</strong>${d.diz?`: ${esc(d.diz)}`:''}${d.conferir?' <span class="conf">⚠️ conferir</span>':''}</li>`).join('')}</ul>`;
-  if(c.pegadinha)h+=`<p><strong>Pegadinha:</strong> ${esc(c.pegadinha)}</p>`;
-  if(c.aviso)h+=`<p class="alerta"><strong>Atenção:</strong> ${esc(c.aviso)}</p>`;
+const blocoAlt=(c,L,titulo,cls)=>`<div class="alt ${cls}"><h4>${titulo}</h4><p>${esc(c.alternativas[L].porque)}</p></div>`;
+const notasFund=c=>c.notas.map(n=>`<p class="alerta">${esc(n.replace(/^⚠\s*/,''))}</p>`).join('');
+const cabFund=c=>(c.tema?`<p><strong>Tema:</strong> ${esc(c.tema)}</p>`:'')+(c.resumo?`<p><strong>O caso:</strong> ${esc(c.resumo)}</p>`:'');
+const rodFund='<p class="dica">Fundamentação de estudo com base no gabarito oficial da FGV. Confira os artigos na lei seca.</p>';
+function corpoFund(q,r,c){
+  const G=q.gabarito,M=r.r,ok=M===G;
+  let h=cabFund(c);
+  if(!ok)h+=blocoAlt(c,M,`Por que a ${M} está errada`,'errada');
+  h+=blocoAlt(c,G,`Por que a ${G} está correta`,'certa')+notasFund(c);
   const outras=['A','B','C','D'].filter(L=>L!==G&&L!==M);
-  h+=`<details><summary>${ok?'Por que as outras estão erradas':'As outras alternativas'}</summary>${outras.map(L=>bloco(L,`Por que a ${L} está errada`,'errada')).join('')}</details>`;
-  if(f.msg)h+=`<p class="alerta">${esc(f.msg)}</p>`;
-  const pode=!semClaude&&temImg.has(q.id);
-  h+=`<p class="dica">Escrita pelo Claude a partir da imagem da questão e do gabarito oficial da FGV. Confira os artigos na lei seca.${pode?' <button class="lnk" id="regerar">Escrever de novo</button>':''}</p>`;
-  return h;
+  h+=`<details><summary>${ok?'Por que as outras estão erradas':'As outras alternativas'}</summary>${outras.map(L=>blocoAlt(c,L,`Por que a ${L} está errada`,'errada')).join('')}</details>`;
+  return h+rodFund;
+}
+function corpoAnulada(c){
+  return cabFund(c)+notasFund(c)+['A','B','C','D'].map(L=>blocoAlt(c,L,`${L}: ${esc(c.alternativas[L].marca.replace(/[✅❌⚠]\s*/g,'').replace(/^\((.*)\)$/,'$1'))||'alternativa'}`,/CORRETA|DEFENS|PRELIMINAR|PRETENDIDA/i.test(c.alternativas[L].marca)?'certa':'errada')).join('')+rodFund;
 }
 function htmlFund(q,r){
-  const f=FUND[q.id];
-  if(!f)setTimeout(()=>{if(cur===q.id&&!FUND[q.id])fund(q,false)},0);
-  const st=f?f.st:'busca',indice=q.base?`<p class="mute">Base indicada no índice: ${esc(q.base)}. É um rótulo de estudo: confira na lei seca.</p>`:'';
+  const ex=q.exame;if(!(ex in COM))carregarCom(ex);
   let h;
-  if(st==='pronto')h=corpoFund(q,r,f);
-  else if(st==='busca')h='<p class="mute">Procurando a fundamentação…</p>';
-  else if(st==='gerando')h=`<p><span id="fund-t">${textoGerando(f)}</span> <button class="lnk" id="parar">Parar</button></p><p class="dica">Costuma levar de 20 segundos a 2 minutos. Pode ir para a próxima questão: a explicação fica guardada.</p>`;
+  if(!(ex in COM))h='<p class="mute">Carregando a fundamentação…</p>';
   else{
-    h=st==='erro'?`<p class="alerta">${esc(f.msg)}</p>`:'';
-    if(semClaude)h+=`<p class="mute">${esc(semClaude)}</p>`;
-    else if(!temImg.has(q.id))h+='<p class="mute">Para o Claude explicar, ele precisa ver a questão: carregue a prova deste exame em PDF.</p>';
-    else h+=`<button class="btn sec" id="explicar">${st==='erro'?'Tentar de novo':'Explicar esta questão'}</button><p class="dica">O Claude lê a questão e explica cada alternativa com a lei.</p>`;
-    h+=indice;
+    const c=COM[ex]?normalizar(COM[ex][q.id]):null;
+    if(c&&q.anulada)h=corpoAnulada(c);
+    else h=c&&c.gab===q.gabarito?corpoFund(q,r,c):`<p class="mute">A fundamentação desta questão ainda não está pronta.${q.base?` Base indicada no índice: ${esc(q.base)} (rótulo de estudo: confira na lei seca).`:''}</p>`;
   }
-  return `<section class="fund" id="fund"><h3 tabindex="-1">Fundamentação</h3>${h}</section>`;
+  return `<section class="fund" id="fund"><h3>Fundamentação</h3>${h}</section>`;
 }
 function renderFund(id){
-  if(cur!==id)return;const el=$('#fund'),q=byId[id],r=resp[id];if(!el||!q||!r)return;
-  const foco=el.contains(document.activeElement);el.outerHTML=htmlFund(q,r);
-  if(foco){const h=$('#fund h3');if(h)h.focus({preventScroll:true})}
-}
-function tique(){
-  if(relogio)return;
-  relogio=setInterval(()=>{
-    const f=FUND[cur],el=$('#fund-t');if(f&&f.st==='gerando'&&el)el.textContent=textoGerando(f);
-    if(!Object.values(FUND).some(x=>x.st==='gerando')){clearInterval(relogio);relogio=null}
-  },1000);
-}
-async function buscarFund(q,quer){
-  const id=q.id;FUND[id]={st:'busca',quer};renderFund(id);
-  let c=lerLocal(q),db=false;
-  if(!c&&dbC){
-    db=true;
-    try{
-      const s=await Promise.race([dbC.doc('comentarios/'+id).get(),new Promise((_,ko)=>setTimeout(()=>ko(new Error('lento')),8000))]);
-      const d=s&&s.exists?s.data():null;
-      if(d&&d.gab===q.gabarito){c=normalizar(d.c);if(c)guardarLocal(q,c)}
-    }catch(e){}
-  }
-  const quis=FUND[id].quer;
-  FUND[id]=c?{st:'pronto',c}:{st:'nada',db};renderFund(id);
-  if(!c&&quis)gerarFund(q,false);
-}
-function fund(q,gerar){
-  const f=FUND[q.id];
-  if(!f||(f.st==='nada'&&!f.db&&dbC))return buscarFund(q,gerar);
-  if(f.st==='busca'){if(gerar)f.quer=true;return}
-  if(gerar&&(f.st==='nada'||f.st==='erro'))gerarFund(q,false);
-}
-function msgErro(e){
-  const c=e&&e.code;
-  if(c==='rate_limited')return e.reason==='usage_limit'?'Você chegou ao limite de uso do Claude por agora. Tente de novo mais tarde.':'Muitos pedidos ao Claude de uma vez. Espere um pouco e tente de novo.';
-  return {session_expired:'Sua sessão no Claude expirou. Entre de novo e tente outra vez.',image_rejected:'O Claude não conseguiu ler a imagem desta questão.',refused:'O Claude não quis comentar esta questão.',invalid_json:'A explicação veio incompleta. Tente de novo.',empty_completion:'A explicação veio vazia. Tente de novo.',prompt_too_large:'A imagem desta questão é grande demais para o Claude ler.'}[c]||'Não consegui falar com o Claude agora. Tente de novo.';
-}
-async function gerarFund(q,novo){
-  const id=q.id,antes=FUND[id];
-  if(semClaude||(antes&&antes.st==='gerando'))return;
-  const s=await getSample();
-  if(!s){semClaude=MSG_FORA;renderFund(id);return}
-  let lim=null;try{lim=await s.limits()}catch(e){}
-  if(!lim||!lim.images){semClaude='Neste aplicativo do Claude a página não consegue enviar a imagem da questão para ele ler.';renderFund(id);return}
-  let b=null;try{b=await blobDe(id)}catch(e){}
-  if(!b){temImg.delete(id);renderQ();renderImgSt();return}
-  if(FUND[id]&&FUND[id].st==='gerando')return;
-  const ctl=new AbortController(),tier=!lim.modelTiers||lim.modelTiers.includes('complex')?'complex':'default';
-  FUND[id]={st:'gerando',t0:Date.now(),ctl};renderFund(id);tique();
-  const op={images:[b],modelTier:tier,signal:ctl.signal};if(novo)op.cache=false;
-  const tinha=antes&&antes.st==='pronto'?antes:null;
-  try{
-    const c=normalizar(await s.json(promptFund(q),op));
-    if(!c)throw {code:'invalid_json'};
-    guardarLocal(q,c);FUND[id]={st:'pronto',c};
-    if(dbC)dbC.doc('comentarios/'+id).set({v:1,gab:q.gabarito,c,em:Date.now()}).catch(()=>{});
-  }catch(e){
-    const code=e&&e.code;
-    if(OFF.includes(code))semClaude=code==='not_granted'?'O Claude não foi liberado para esta página, então ela não consegue escrever a fundamentação.':code==='sampling_disabled'?'O Claude não está disponível nesta conta.':code==='images_unavailable'?'Neste aplicativo do Claude a página não consegue enviar a imagem da questão para ele ler.':'Esta página não consegue chamar o Claude agora.';
-    if(code==='cancelled'||OFF.includes(code))FUND[id]=tinha||{st:'nada',db:true};
-    else FUND[id]=tinha?{...tinha,msg:msgErro(e)}:{st:'erro',msg:msgErro(e),db:true};
-  }
-  renderFund(id);
+  if(cur!==id)return;const el=$('#fund'),q=byId[id];
+  if(el&&q&&(q.anulada||resp[id]))el.outerHTML=htmlFund(q,resp[id]);
 }
 function abrir(id,rolar){cur=id;sel=null;refazer=false;verTema=false;guardar();render();if(rolar)$('#q').scrollIntoView({block:'start'})}
 function ir(d){const L=lista();if(!L.length){cur=null;guardar();render();return}const i=byId[cur]?byId[cur].i:-1;const q=d>0?(L.find(x=>x.i>i)||L[0]):([...L].reverse().find(x=>x.i<i)||L[L.length-1]);abrir(q.id)}
 function novoFiltro(){filt.ex=$('#f-ex').value;filt.di=$('#f-di').value;const L=lista();cur=L.length?L[0].id:null;sel=null;refazer=false;verTema=false;guardar();render()}
-function confirmar(){const q=byId[cur];if(!q||q.anulada||!sel)return;const a=resp[q.id],ok=sel===q.gabarito;resp[q.id]={r:sel,ok,n:(a?a.n:0)+1,p:a?a.p:ok,em:Date.now()};sel=null;refazer=false;guardar();render();salvar();fund(q,true)}
+function confirmar(){const q=byId[cur];if(!q||q.anulada||!sel)return;const a=resp[q.id],ok=sel===q.gabarito;resp[q.id]={r:sel,ok,n:(a?a.n:0)+1,p:a?a.p:ok,em:Date.now()};sel=null;refazer=false;guardar();render();salvar()}
 function marcar(L){sel=L;renderQ();const b=$(`.bolha[data-l="${L}"]`);if(b)b.focus()}
 
 async function copiar(b){
@@ -607,9 +527,6 @@ document.addEventListener('click',e=>{
     case 'ant':ir(-1);break;
     case 'refazer':refazer=true;sel=null;renderQ();break;
     case 'vertema':verTema=true;renderQ();break;
-    case 'explicar':if(byId[cur])fund(byId[cur],true);break;
-    case 'regerar':if(byId[cur])gerarFund(byId[cur],true);break;
-    case 'parar':if(FUND[cur]&&FUND[cur].ctl)FUND[cur].ctl.abort();break;
     case 'copiar':copiar(t);break;
     case 'tirar':tirarImgs();break;
     case 'zerar':$('#dlg').hidden=false;$('#nao').focus();break;
@@ -669,7 +586,6 @@ async function conectar(){
   status('lento');
   let u=null,db=null,uid=null;
   try{[u,db]=await Promise.all([window.claude.use('user'),window.claude.use('db')]);uid=u?await u.id():null}catch(e){}
-  if(db){dbC=db;const q=byId[cur];if(q&&resp[q.id]&&FUND[q.id])fund(q,false)}
   if(!db||!uid){status('local');return}
   try{ref=db.doc('progresso/'+uid)}catch(e){status('local');return}
   ouvir(0);
@@ -683,7 +599,6 @@ carregar().then(d=>{
   montarFiltros();
   if(!byId[cur]||!doFiltro(byId[cur])){const L=lista();cur=L.length?L[0].id:null}
   $('#carga').hidden=true;$('#app').hidden=false;render();iniciarImgs();
-  getSample().then(s=>{if(!s&&!semClaude){semClaude=MSG_FORA;renderFund(cur)}});
 }).catch(()=>{$('#carga').textContent='Não consegui carregar o acervo de questões. Recarregue a página.'});
 conectar();
 }

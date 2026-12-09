@@ -17,6 +17,7 @@ Tudo em português do Brasil, em Markdown.
 | `cronograma/plano.md` | Plano de estudos semana a semana |
 | `cronograma/desempenho.md` | Registro de acertos por disciplina e tema |
 | `acervo/questoes.json` | Índice das 800 questões oficiais dos Exames 38º a 47º: exame, número, página, disciplina, tema, base legal e gabarito. Só metadados, nunca o texto da questão |
+| `acervo/comentarios/<exame>.json` | Fundamentação de cada questão oficial (resumo do caso, por que cada alternativa está certa ou errada, com a lei). Resume o enunciado, nunca copia. O artefato mostra depois da resposta |
 | `acervo/indice.md` | O mesmo índice por disciplina, com link para a página da prova oficial e sem gabarito |
 
 Nomes de pastas e arquivos: minúsculas, sem acento, palavras separadas por hífen (ex.: `processo-civil/recursos.md`).
